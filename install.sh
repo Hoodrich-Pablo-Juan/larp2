@@ -419,6 +419,13 @@ if command -v bluetoothctl &>/dev/null; then
     sudo systemctl enable --now bluetooth
     success "Bluetooth active — the adapter advertises an A2DP sink, so phones can pair, and blueman pairs speakers."
 fi
+if command -v lpadmin &>/dev/null; then
+    info "Enabling cups service..."
+    # ipp-usb needs no enabling: it is udev-activated the moment a printer is
+    # plugged in. CUPS is the part that has to be around to hold the queue.
+    sudo systemctl enable --now cups
+    success "CUPS active."
+fi
 
 # 9. System Configuration (tailnet-only SSH, shutdown -> restart)
 SYSTEM_DIR="$SCRIPT_DIR/system"
@@ -472,6 +479,10 @@ if [ -d "$SYSTEM_DIR" ]; then
     # USB printer directly instead of competing with the kernel's usblp driver.
     install_system_file "/etc/modprobe.d/usblp-blacklist.conf" 644
 
+    # The queue is built at the end of the run, not here: the printer may not be
+    # plugged in while /etc is being written, and the URI comes from discovery.
+    install_system_file "/usr/local/bin/cups-printer.sh" 755
+
     # Bluetooth as an audio target: BlueZ forgets pairability and
     # discoverability on reboot, so a oneshot restores them (phones stream here
     # over A2DP, the bridge script plays it out of the default sink).
@@ -505,6 +516,12 @@ if [ -d "$SYSTEM_DIR" ]; then
         info "Enabling the pass-through charge limit..."
         sudo systemctl enable --now battery-charge-limit.service
         sudo /usr/local/bin/battery-charge-limit.sh --status || true
+    fi
+
+    if [ -x "/usr/local/bin/cups-printer.sh" ] && command -v lpadmin &>/dev/null; then
+        info "Building the USB printer queue..."
+        sudo /usr/local/bin/cups-printer.sh ||
+            warn "No printer queue yet — plug the MFD in and run 'sudo /usr/local/bin/cups-printer.sh'."
     fi
 
     if command -v tailscale &>/dev/null && sudo systemctl cat sshd.service &>/dev/null; then
