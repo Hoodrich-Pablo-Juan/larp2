@@ -27,7 +27,8 @@ hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd("blueman-manager"))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("chromium"))
+-- Default browser (also the xdg default for http/https, see mimeapps.list).
+hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("blanc"))
 -- Fullscreen toggle
 hl.bind("ALT" .. " + space", hl.dsp.window.fullscreen())
 

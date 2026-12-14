@@ -126,7 +126,14 @@ for _, ws in ipairs({ "1", "2", "3", "4", "5" }) do
 end
 
 -- "remote" workspace served by the HEADLESS display for Sunshine clients.
-hl.workspace_rule({ workspace = "11", persistent = true })
+-- Dwindle, not the scrolling desktop layout: it is streamed to a tablet, where
+-- one window at a time beats a tape you have to scroll.
+--
+-- Layout in Hyprland 0.55+ is a property of the workspace, not of the monitor,
+-- so this is how "the HEADLESS output uses dwindle" is expressed; the other
+-- workspaces keep scrolling even when connect.sh moves them to HEADLESS, since
+-- they are your desktop workspaces and carry their layout with them.
+hl.workspace_rule({ workspace = "11", persistent = true, layout = "dwindle" })
 
 -- Apply the docked-panel policy at load and on hotplug. panel.sh is idempotent,
 -- so re-running it on every monitor event costs nothing.
