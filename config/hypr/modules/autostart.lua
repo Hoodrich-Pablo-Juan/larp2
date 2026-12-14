@@ -11,6 +11,11 @@
    hl.exec_cmd("waybar")
    hl.exec_cmd("swaync")
    hl.exec_cmd("hyprpaper")
+   -- Frosted glass: build the shader plugin if Hyprland has moved on since it
+   -- was last built, load it, and reload once so modules/frosted.lua sees it.
+   -- hyprpm itself refuses to load across a Hyprland upgrade, so this owns the
+   -- plugin (see the script for why).
+   hl.exec_cmd("~/.config/hypr/scripts/darkwindow.sh ensure")
    -- hyprpaper only ever changes wallpaper over IPC, so this watcher is what
    -- rotates the set hourly (see scripts/wallpaper-rotate.sh).
    hl.exec_cmd("~/.local/bin/wallpaper-rotate.sh")

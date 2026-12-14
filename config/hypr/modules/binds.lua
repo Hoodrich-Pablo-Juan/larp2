@@ -52,6 +52,11 @@ hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd("~/.config/hypr/scripts/scree
 -- re-enabled into a state you cannot point at.
 hl.bind(mainMod .. " + ALT + E", hl.dsp.exec_cmd("~/.config/hypr/scripts/panel.sh toggle"))
 
+-- Frosted glass on/off. One modifier and one key on purpose: this is the way
+-- out when a shader is wrong and every window is showing the plugin's error
+-- badge, so it has to be reachable without a terminal or a logout.
+hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/darkwindow.sh toggle"))
+
 -- Navigation (Colemak-DH NEIO) - Like Arrow Keys
 -- N=Left, E=Down, I=Up, O=Right
 hl.bind(mainMod .. " + N", hl.dsp.focus({ direction = "left" }))
