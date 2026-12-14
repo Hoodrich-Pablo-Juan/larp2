@@ -72,9 +72,14 @@ hl.bind(mainMod .. " + right", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),
 hl.bind(mainMod .. " + left",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
 
 -- Workspaces
+-- Focus goes through ws-focus.sh: workspaces 1-5 are persistent and live on the
+-- laptop panel, which panel.sh keeps DPMS-dark while docked, so a bare
+-- focus({ workspace = i }) parked the cursor on an unlit screen. The script
+-- lights that output first. Moving a window does not warp the cursor, so it
+-- still dispatches directly.
 for i = 1, 10 do
     local key = i % 10
-    hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i}))
+    hl.bind(mainMod .. " + " .. key,             hl.dsp.exec_cmd("~/.config/hypr/scripts/ws-focus.sh " .. i))
     hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i }))
 end
 
