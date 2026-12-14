@@ -1,13 +1,20 @@
 #!/bin/bash
-# Docked-panel policy for the laptop panel.
+# Panel policy for the laptop panel: it is dark unless you ask for it.
 #
-# While an external monitor is attached the laptop panel is switched off with
-# DPMS — the same mechanism sunshine-connect.sh uses to darken the physical
-# screen during a stream. DPMS is chosen over disabling the output entirely
-# because it is instantly reversible and cannot strand the session: a disabled
-# output takes its workspaces (and the cursor) with it, which is how you end up
-# looking at a wallpaper with no pointer and windows opening somewhere you
-# cannot see.
+# The panel is switched off with DPMS — the same mechanism sunshine-connect.sh
+# uses to darken the physical screen during a stream. DPMS is chosen over
+# disabling the output entirely because it is instantly reversible and cannot
+# strand the session: a disabled output takes its workspaces (and the cursor)
+# with it, which is how you end up looking at a wallpaper with no pointer and
+# windows opening somewhere you cannot see.
+#
+# The panel is never switched back on by an event. "No external output right
+# now" is the normal state when the monitor is switched off at its power
+# button — the output disappears, Hyprland replays a monitor.removed event, and
+# a policy that fell back to the panel would light it up in a dark room, which
+# is the whole thing this script exists to prevent. So every automatic path
+# ends DPMS-off, docked or not; only `toggle` and `on` (SUPER + ALT + E) bring
+# the panel back, and they record that in $FLAG so a later resync honours it.
 #
 #   panel.sh sync     apply the policy (config load, monitor hotplug)
 #   panel.sh toggle   keybind: panel back on / panel away again
@@ -75,7 +82,16 @@ panel_on() { # $1 = position
 }
 
 panel_off() {
-    hyprctl dispatch "hl.dsp.dpms({action=\"disable\", monitor=\"$INTERNAL\"})" >/dev/null 2>&1
+    # Retried: the monitor.removed replay can land right after Hyprland has
+    # re-initialised the remaining output, and a single shot sometimes gets
+    # overtaken by that, leaving the panel lit.
+    local i
+    for i in 1 2 3; do
+        hyprctl dispatch "hl.dsp.dpms({action=\"disable\", monitor=\"$INTERNAL\"})" >/dev/null 2>&1
+        [ "$(panel_lit)" = "0" ] && return 0
+        sleep 0.2
+    done
+    return 0
 }
 
 notify() {
@@ -104,21 +120,24 @@ case "${1:-sync}" in
 sync)
     # Give Hyprland a beat to finish applying monitors.lua's static rules.
     sleep 0.3
-    if [ -n "$(externals)" ]; then
-        if [ -e "$FLAG" ]; then
+    if [ -e "$FLAG" ]; then
+        # You asked for the panel; put it where it belongs and leave it lit.
+        if [ -n "$(externals)" ]; then
             panel_on "$(external_right_edge)x0"
         else
+            panel_on "0x0"
+        fi
+    else
+        if [ -n "$(externals)" ]; then
             # Park the panel beside the monitor before darkening it, so a later
             # "bring it back" does not drop it on top of the live screen.
             place_panel "$(external_right_edge)x0"
-            panel_off
         fi
-        focus_lit
-    else
-        rm -f "$FLAG"
-        panel_on "0x0"
-        focus_lit
+        # No externals is NOT a reason to turn the panel back on: it means the
+        # monitor was switched off, and the panel stays dark with it.
+        panel_off
     fi
+    focus_lit
     ;;
 toggle)
     if [ "$(panel_lit)" = "1" ]; then
@@ -137,7 +156,13 @@ toggle)
 on)
     mkdir -p "$(dirname "$FLAG")"
     : >"$FLAG"
-    panel_on "$(external_right_edge)x0"
+    # 0x0 is the correct spot when no external output exists; keeping the panel
+    # off the right edge keeps a lone panel inside the layout.
+    if [ -n "$(externals)" ]; then
+        panel_on "$(external_right_edge)x0"
+    else
+        panel_on "0x0"
+    fi
     focus_lit
     ;;
 off)
